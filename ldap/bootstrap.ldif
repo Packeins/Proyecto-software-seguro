@@ -1,0 +1,16 @@
+dn: ou=people,dc=example,dc=org
+objectClass: organizationalUnit
+ou: people
+
+dn: uid=bob,ou=people,dc=example,dc=org
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+objectClass: top
+cn: Bob Federado
+sn: Federado
+givenName: Bob
+uid: bob
+mail: bob@example.org
+userPassword: Bob123!
+

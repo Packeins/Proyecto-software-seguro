@@ -1,0 +1,25 @@
+rules:
+  - id: no-hardcoded-vault-root-token
+    message: "No usar token root de Vault en codigo fuente productivo. Mover a gestor de secretos."
+    languages: [javascript]
+    severity: WARNING
+    pattern: |
+      $X = "root"
+
+  - id: express-missing-helmet
+    message: "Las aplicaciones Express deben usar helmet() para cabeceras seguras."
+    languages: [javascript]
+    severity: ERROR
+    patterns:
+      - pattern: |
+          import express from "express";
+      - pattern-not: |
+          app.use(helmet());
+
+  - id: unsafe-json-size
+    message: "Definir limite de tamano para JSON evita abuso de payloads."
+    languages: [javascript]
+    severity: WARNING
+    pattern: |
+      express.json()
+

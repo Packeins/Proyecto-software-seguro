@@ -1,0 +1,93 @@
+version: '3.8'
+
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:25.0
+    container_name: keycloak
+    command: start-dev --import-realm
+    environment:
+      KC_DB: dev-file
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_HTTP_PORT: 8080
+      KC_HTTP_ENABLED: "true"
+      KC_HOSTNAME_STRICT: "false"
+      KC_HOSTNAME_STRICT_HTTPS: "false"
+    ports:
+      - "8080:8080"
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+      - ./keycloak/realm-secure-integration.json:/opt/keycloak/data/import/realm-secure-integration.json:ro
+
+  ldap:
+    image: osixia/openldap:1.5.0
+    container_name: ldap
+    environment:
+      LDAP_ORGANISATION: "Universidad Demo"
+      LDAP_DOMAIN: "example.org"
+      LDAP_ADMIN_PASSWORD: "admin"
+      LDAP_REMOVE_CONFIG_AFTER_SETUP: "false"
+    ports:
+      - "389:389"
+    volumes:
+      - ./ldap/bootstrap.ldif:/container/service/slapd/assets/config/bootstrap/ldif/custom/50-bootstrap.ldif:ro
+
+  vault:
+    image: hashicorp/vault:1.16
+    container_name: vault
+    environment:
+      VAULT_DEV_ROOT_TOKEN_ID: "root"
+      VAULT_DEV_LISTEN_ADDRESS: "0.0.0.0:8200"
+    ports:
+      - "8200:8200"
+    cap_add:
+      - IPC_LOCK
+
+  db_a:
+    image: postgres:15-alpine
+    container_name: db_a
+    environment:
+      POSTGRES_USER: user_a
+      POSTGRES_PASSWORD: password_a
+      POSTGRES_DB: database_a
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_a_data:/var/lib/postgresql/data
+
+  db_b:
+    image: postgres:15-alpine
+    container_name: db_b
+    environment:
+      POSTGRES_USER: user_b
+      POSTGRES_PASSWORD: password_b
+      POSTGRES_DB: database_b
+    ports:
+      - "5433:5432"
+    volumes:
+      - db_b_data:/var/lib/postgresql/data
+
+  app_a:
+    build: ./app_a
+    container_name: app_a
+    ports:
+      - "3000:3000"
+    depends_on:
+      - keycloak
+      - vault
+      - db_a
+
+  app_b:
+    build: ./app_b
+    container_name: app_b
+    ports:
+      - "8000:8000"
+    depends_on:
+      - keycloak
+      - vault
+      - db_b
+
+volumes:
+  keycloak_data:
+  db_a_data:
+  db_b_data:

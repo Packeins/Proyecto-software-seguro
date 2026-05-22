@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplicación A - Portal de Empleados</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #10B981;
+            --primary-hover: #059669;
+            --bg: #F3F4F6;
+            --surface: #FFFFFF;
+            --text: #1F2937;
+            --text-muted: #6B7280;
+            --danger: #EF4444;
+            --border: #E5E7EB;
+        }
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+        .container {
+            background: var(--surface);
+            width: 100%;
+            max-width: 700px;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+            height: fit-content;
+        }
+        h1 {
+            margin-top: 0;
+            font-weight: 600;
+            font-size: 2rem;
+            color: #111827;
+        }
+        .header-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 15px;
+        }
+        .login-btn {
+            background-color: transparent;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .login-btn:hover {
+            background-color: var(--primary);
+            color: white;
+        }
+        .add-form {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            background: #F9FAFB;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+        input[type="text"] {
+            flex: 1;
+            padding: 10px 14px;
+            border-radius: 6px;
+            border: 1px solid #D1D5DB;
+            font-size: 1rem;
+            font-family: 'Outfit', sans-serif;
+            outline: none;
+            transition: border-color 0.3s ease;
+        }
+        input[type="text"]:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+        }
+        button[type="submit"] {
+            padding: 10px 20px;
+            border-radius: 6px;
+            border: none;
+            background-color: var(--primary);
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.1s ease;
+        }
+        button[type="submit"]:hover {
+            background-color: var(--primary-hover);
+        }
+        button[type="submit"]:active {
+            transform: scale(0.98);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            text-align: left;
+            padding: 12px 15px;
+            border-bottom: 1px solid var(--border);
+        }
+        th {
+            background-color: #F9FAFB;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            letter-spacing: 0.05em;
+        }
+        tr:hover {
+            background-color: #F9FAFB;
+        }
+        .delete-btn {
+            background-color: transparent;
+            color: var(--danger);
+            border: none;
+            padding: 6px 12px;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        .delete-btn:hover {
+            background-color: #FEE2E2;
+        }
+        .kms-test {
+            margin-top: 30px;
+            padding: 15px;
+            background: linear-gradient(to right, #EEF2FF, #E0E7FF);
+            border-radius: 8px;
+            border: 1px solid #C7D2FE;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header-actions">
+            <div>
+                <h1>Portal Corporativo</h1>
+                <p style="color: var(--text-muted); margin: 0; font-size: 0.9rem;">
+                    Aplicación A - Conectada a PostgreSQL
+                </p>
+            </div>
+            <% if (user) { %>
+                <div style="text-align: right;">
+                    <span style="font-weight: 600;"><%= user.name %></span><br>
+                    <span style="font-size: 0.8rem; color: var(--text-muted);"><%= user.email %></span>
+                </div>
+            <% } else { %>
+                <button class="login-btn" onclick="window.location.href='/login'">SSO Login (Keycloak)</button>
+            <% } %>
+        </div>
+
+        <form action="/add-empleado" method="POST" class="add-form">
+            <input type="text" name="nombre" placeholder="Nombre del empleado" required autocomplete="off">
+            <input type="text" name="cargo" placeholder="Cargo" required autocomplete="off">
+            <button type="submit">Añadir Empleado</button>
+        </form>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Cargo</th>
+                    <th style="text-align: right;">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% empleados.forEach(function(emp){ %>
+                    <tr>
+                        <td style="color: var(--text-muted);">#<%= emp.id %></td>
+                        <td style="font-weight: 600;"><%= emp.nombre %></td>
+                        <td><%= emp.cargo %></td>
+                        <td style="text-align: right;">
+                            <form action="/delete-empleado/<%= emp.id %>" method="POST" style="margin: 0;">
+                                <button type="submit" class="delete-btn">Expulsar</button>
+                            </form>
+                        </td>
+                    </tr>
+                <% }); %>
+                <% if(empleados.length === 0) { %>
+                    <tr>
+                        <td colspan="4" style="text-align: center; padding: 20px; color: var(--text-muted);">No hay empleados registrados.</td>
+                    </tr>
+                <% } %>
+            </tbody>
+        </table>
+
+        <% if (user) { %>
+            <div class="kms-test">
+                <h3 style="margin-top: 0; color: #4338CA;">Prueba de Integración KMS</h3>
+                <p style="font-size: 0.9rem; color: #4F46E5; margin-bottom: 10px;">Invocaremos el servicio de la Aplicación B encriptando la trama.</p>
+                <button type="button" style="background-color: #4F46E5;" onclick="invocarAppB()">Probar Conexión Segura</button>
+                <div id="resultado" style="margin-top: 10px; font-family: monospace; font-size: 0.85rem;"></div>
+            </div>
+        <% } %>
+    </div>
+    <script>
+        function invocarAppB() {
+            document.getElementById('resultado').innerText = "Simulando encriptación con Vault KMS...";
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "app_a",
+  "version": "1.0.0",
+  "description": "Aplicacion A del proyecto integrador",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "ejs": "^3.1.10",
+    "axios": "^1.6.8",
+    "express-session": "^1.18.0",
+    "pg": "^8.11.3"
+  }
+}
