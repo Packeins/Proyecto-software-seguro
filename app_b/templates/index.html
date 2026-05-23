@@ -123,26 +123,52 @@
     <div class="container">
         <h1>Gestor de Tareas Seguras</h1>
         <p style="color: var(--text-muted); margin-bottom: 25px; font-size: 0.9rem;">
-            Aplicación B - Conectada a MongoDB
+            Aplicación B - Conectada a PostgreSQL
         </p>
+
+        {% if user %}
+            <div style="margin-bottom: 20px; padding: 10px; background: #1E293B; border-radius: 8px; border: 1px solid #334155; display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <span style="font-weight: 600; color: #818CF8;">{{ user.preferred_username or user.name }}</span><br>
+                    <span style="font-size: 0.8rem; color: var(--text-muted);">{{ user.email }}</span>
+                </div>
+                <a href="/logout" style="color: var(--danger); text-decoration: none; font-size: 0.9rem; border: 1px solid var(--danger); padding: 5px 10px; border-radius: 5px;">Cerrar Sesión</a>
+            </div>
+        {% endif %}
 
         <form action="/add" method="POST" class="add-task">
             <input type="text" name="tarea" placeholder="¿Qué necesitas hacer hoy?" required autocomplete="off">
             <button type="submit">Agregar</button>
         </form>
 
+        {% set pendientes = tareas | selectattr("completada", "equalto", false) | list %}
+        {% set terminadas = tareas | selectattr("completada", "equalto", true) | list %}
+
+        <h2 style="font-size: 1.2rem; color: #818CF8; border-bottom: 1px solid #334155; padding-bottom: 10px; margin-top: 30px;">Pendientes</h2>
         <ul class="task-list">
-            {% for tarea in tareas %}
+            {% for tarea in pendientes %}
             <li class="task-item">
                 <span class="task-text">{{ tarea.titulo }}</span>
-                <form action="/delete/{{ tarea._id }}" method="POST" style="margin: 0;">
-                    <button type="submit" class="delete-btn">Eliminar</button>
+                <form action="/toggle/{{ tarea._id }}" method="POST" style="margin: 0;">
+                    <button type="submit" style="background-color: transparent; border: 1px solid #10B981; color: #10B981; padding: 6px 12px; font-size: 0.85rem; transition: all 0.2s;" onmouseover="this.style.backgroundColor='#10B981'; this.style.color='white';" onmouseout="this.style.backgroundColor='transparent'; this.style.color='#10B981';">Completar ✔</button>
                 </form>
             </li>
             {% else %}
-            <div class="empty-state">
-                No hay tareas pendientes. ¡Buen trabajo!
-            </div>
+            <div class="empty-state">No hay tareas pendientes. ¡Buen trabajo!</div>
+            {% endfor %}
+        </ul>
+
+        <h2 style="font-size: 1.2rem; color: #94A3B8; border-bottom: 1px solid #334155; padding-bottom: 10px; margin-top: 30px;">Terminadas</h2>
+        <ul class="task-list">
+            {% for tarea in terminadas %}
+            <li class="task-item" style="opacity: 0.6; background: #1E293B;">
+                <span class="task-text" style="text-decoration: line-through; color: #94A3B8;">{{ tarea.titulo }}</span>
+                <form action="/toggle/{{ tarea._id }}" method="POST" style="margin: 0;">
+                    <button type="submit" style="background-color: transparent; border: 1px solid #94A3B8; color: #94A3B8; padding: 6px 12px; font-size: 0.85rem; transition: all 0.2s;" onmouseover="this.style.backgroundColor='#94A3B8'; this.style.color='white';" onmouseout="this.style.backgroundColor='transparent'; this.style.color='#94A3B8';">Deshacer</button>
+                </form>
+            </li>
+            {% else %}
+            <div class="empty-state" style="font-size: 0.85rem;">Aún no has completado tareas.</div>
             {% endfor %}
         </ul>
     </div>

@@ -3,6 +3,7 @@ const session = require('express-session');
 const path = require('path');
 const axios = require('axios');
 const { Pool } = require('pg');
+const { auth, requiresAuth } = require('express-openid-connect');
 
 const app = express();
 const PORT = 3000;
@@ -33,24 +34,34 @@ app.set('views', path.join(__dirname, 'views'));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 
-app.use(session({
-    secret: 'app-a-secret',
-    resave: false,
-    saveUninitialized: true
-}));
+const config = {
+  authRequired: true,
+  idpLogout: true,
+  secret: 'super-secret-key-for-session-management',
+  baseURL: 'http://localhost:3000',
+  clientID: 'sistema-a',
+  clientSecret: 'sistema-a-secret',
+  issuerBaseURL: 'http://keycloak:8080/realms/secure-integration',
+  authorizationParams: {
+    response_type: 'code',
+    response_mode: 'query',
+    scope: 'openid profile email'
+  }
+};
+app.use(auth(config));
 
-// Mock login page (will be replaced by Keycloak later)
 app.get('/', async (req, res) => {
     try {
         const result = await pool.query('SELECT * FROM empleados ORDER BY id ASC');
-        res.render('index', { user: req.session.user, empleados: result.rows });
+        const user = req.oidc.isAuthenticated() ? req.oidc.user : null;
+        res.render('index', { user, empleados: result.rows });
     } catch(err) {
         console.error(err);
-        res.render('index', { user: req.session.user, empleados: [] });
+        res.render('index', { user: null, empleados: [] });
     }
 });
 
-app.post('/add-empleado', async (req, res) => {
+app.post('/add-empleado', requiresAuth(), async (req, res) => {
     const { nombre, cargo } = req.body;
     if(nombre && cargo) {
         await pool.query('INSERT INTO empleados (nombre, cargo) VALUES ($1, $2)', [nombre, cargo]);
@@ -58,7 +69,11 @@ app.post('/add-empleado', async (req, res) => {
     res.redirect('/');
 });
 
-app.post('/delete-empleado/:id', async (req, res) => {
+app.post('/delete-empleado/:id', requiresAuth(), async (req, res) => {
+    const roles = req.oidc.user?.realm_access?.roles || [];
+    if (!roles.includes('app-admin')) {
+        return res.status(403).send('Acceso Denegado: Necesitas rol de app-admin para eliminar.');
+    }
     const id = req.params.id;
     await pool.query('DELETE FROM empleados WHERE id = $1', [id]);
     res.redirect('/');

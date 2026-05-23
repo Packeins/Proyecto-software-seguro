@@ -154,11 +154,10 @@
             </div>
             <% if (user) { %>
                 <div style="text-align: right;">
-                    <span style="font-weight: 600;"><%= user.name %></span><br>
+                    <span style="font-weight: 600;"><%= user.name || user.preferred_username %></span><br>
                     <span style="font-size: 0.8rem; color: var(--text-muted);"><%= user.email %></span>
+                    <br><a href="/logout" style="font-size: 0.8rem; color: var(--danger); text-decoration: none;">Cerrar Sesión</a>
                 </div>
-            <% } else { %>
-                <button class="login-btn" onclick="window.location.href='/login'">SSO Login (Keycloak)</button>
             <% } %>
         </div>
 
