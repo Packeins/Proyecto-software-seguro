@@ -46,39 +46,31 @@ const config = {
     response_type: 'code',
     response_mode: 'query',
     scope: 'openid profile email'
-  },
-  // SameSite=None para que Chrome envíe la cookie en el iframe de frontchannel_logout
-  session: {
-    cookie: {
-      sameSite: 'None',
-      secure: true  // Chrome acepta cookies Secure en localhost aunque sea HTTP
-    }
   }
 };
 app.use(auth(config));
 
-// SLO de App A: limpia cookie y va directo a Keycloak
-// Keycloak notifica a App B via frontchannel_logout (iframe)
-app.get('/logout', (req, res) => {
+// App A inicia el SLO
+app.get('/logout-slo', (req, res) => {
     const id_token = req.oidc?.idToken;
     res.clearCookie('appSession', { path: '/' });
     if (id_token) {
-        res.redirect(`http://keycloak:8080/realms/secure-integration/protocol/openid-connect/logout?id_token_hint=${encodeURIComponent(id_token)}&post_logout_redirect_uri=http%3A%2F%2Flocalhost%3A3000`);
+        res.redirect(`http://localhost:8000/slo?id_token=${encodeURIComponent(id_token)}&return_to=${encodeURIComponent('http://localhost:3000')}`);
     } else {
         res.redirect('/');
     }
 });
 
-// Frontchannel logout: Keycloak llama esto via iframe cuando App B cierra sesión
-app.get('/frontchannel_logout', (req, res) => {
+// App B llama a este SLO cuando B inicia el cierre de sesión
+app.get('/slo', (req, res) => {
+    const id_token = req.query.id_token;
+    const return_to = req.query.return_to;
     res.clearCookie('appSession', { path: '/' });
-    res.status(200).send('<html><body>Logged out</body></html>');
-});
-
-// post-logout: cuando App B redirige aquí luego del SLO
-app.get('/post-logout', (req, res) => {
-    res.clearCookie('appSession', { path: '/' });
-    res.redirect('/');
+    if (id_token && return_to) {
+        res.redirect(`http://keycloak:8080/realms/secure-integration/protocol/openid-connect/logout?id_token_hint=${encodeURIComponent(id_token)}&post_logout_redirect_uri=${encodeURIComponent(return_to)}`);
+    } else {
+        res.redirect('/');
+    }
 });
 
 

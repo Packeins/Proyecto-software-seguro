@@ -6,6 +6,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from authlib.integrations.starlette_client import OAuth
 import psycopg2
 from psycopg2.extras import RealDictCursor
+import urllib.parse
 
 app = FastAPI(title="Aplicación B - Gestor de Tareas")
 # SameSite=None + Secure: necesario para que Chrome envíe la cookie en el iframe
@@ -79,23 +80,22 @@ async def logout(request: Request):
     id_token = request.session.pop('id_token', None)
     request.session.clear()
     if id_token:
-        # Logout directo a Keycloak con la URI exacta registrada para sistema-b
-        logout_url = f"http://keycloak:8080/realms/secure-integration/protocol/openid-connect/logout?id_token_hint={id_token}&post_logout_redirect_uri=http%3A%2F%2Flocalhost%3A8000"
-        return RedirectResponse(url=logout_url)
+        # Iniciamos el SLO: redirigimos a App A para que se cierre allí y App A vaya a Keycloak
+        return_to = urllib.parse.quote("http://localhost:8000", safe="")
+        return RedirectResponse(url=f"http://localhost:3000/slo?id_token={id_token}&return_to={return_to}")
     return RedirectResponse(url='/')
 
-@app.get("/frontchannel_logout")
-async def frontchannel_logout(request: Request):
-    # Keycloak llama este endpoint (via iframe) cuando App A cierra sesión
-    # El navegador incluye la cookie de sesión, la limpiamos y respondemos OK
+@app.get("/slo")
+async def slo(request: Request):
+    # App A llama este endpoint cuando App A inicia el SLO
+    id_token = request.query_params.get('id_token')
+    return_to = request.query_params.get('return_to')
     request.session.clear()
-    return HTMLResponse(content="<html><body>Logged out</body></html>", status_code=200)
-
-@app.get("/post-logout")
-async def post_logout(request: Request):
-    # Keycloak redirige aquí cuando App A inicia el SLO (URI registrada para sistema-b no se usa)
-    # Solo limpiar sesión y redirigir al login
-    request.session.clear()
+    if id_token and return_to:
+        # Completamos el SLO yendo a Keycloak con el id_token y el return_to de la otra app
+        enc_return_to = urllib.parse.quote(return_to, safe="")
+        logout_url = f"http://keycloak:8080/realms/secure-integration/protocol/openid-connect/logout?id_token_hint={id_token}&post_logout_redirect_uri={enc_return_to}"
+        return RedirectResponse(url=logout_url)
     return RedirectResponse(url='/')
 
 @app.get("/", response_class=HTMLResponse)
