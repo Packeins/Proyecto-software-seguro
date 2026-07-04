@@ -27,10 +27,12 @@ services:
       LDAP_DOMAIN: "example.org"
       LDAP_ADMIN_PASSWORD: "admin"
       LDAP_REMOVE_CONFIG_AFTER_SETUP: "false"
+      LDAP_COPY_SERVICE_ASSETS_DIRECTORY: "true"
     ports:
       - "389:389"
     volumes:
-      - ./ldap/bootstrap.ldif:/container/service/slapd/assets/config/bootstrap/ldif/custom/50-bootstrap.ldif:ro
+      - ./ldap/bootstrap.ldif:/container/service/slapd/assets/config/bootstrap/ldif/custom/50-bootstrap.ldif
+    command: ["--copy-service", "--loglevel", "debug"]
 
   vault:
     image: hashicorp/vault:1.16

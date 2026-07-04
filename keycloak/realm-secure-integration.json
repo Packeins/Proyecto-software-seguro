@@ -28,11 +28,13 @@
       "secret": "sistema-a-secret",
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
-      "serviceAccountsEnabled": false,
+      "serviceAccountsEnabled": true,
       "redirectUris": ["http://localhost:3000/callback"],
       "webOrigins": ["http://localhost:3000"],
+      "frontchannelLogout": true,
       "attributes": {
-        "post.logout.redirect.uris": "http://localhost:3000"
+        "post.logout.redirect.uris": "http://localhost:3000/*##http://localhost:8000/*",
+        "frontchannel.logout.url": "http://localhost:3000/frontchannel_logout"
       }
     },
     {
@@ -47,8 +49,10 @@
       "serviceAccountsEnabled": false,
       "redirectUris": ["http://localhost:8000/*"],
       "webOrigins": ["http://localhost:8000"],
+      "frontchannelLogout": true,
       "attributes": {
-        "post.logout.redirect.uris": "http://localhost:8000"
+        "post.logout.redirect.uris": "http://localhost:8000/*##http://localhost:3000/*",
+        "frontchannel.logout.url": "http://localhost:8000/frontchannel_logout"
       }
     }
   ],

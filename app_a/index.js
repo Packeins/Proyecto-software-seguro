@@ -35,7 +35,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 
 const config = {
-  authRequired: true,
+  authRequired: false,
   idpLogout: true,
   secret: 'super-secret-key-for-session-management',
   baseURL: 'http://localhost:3000',
@@ -46,11 +46,46 @@ const config = {
     response_type: 'code',
     response_mode: 'query',
     scope: 'openid profile email'
+  },
+  // SameSite=None para que Chrome envíe la cookie en el iframe de frontchannel_logout
+  session: {
+    cookie: {
+      sameSite: 'None',
+      secure: true  // Chrome acepta cookies Secure en localhost aunque sea HTTP
+    }
   }
 };
 app.use(auth(config));
 
-app.get('/', async (req, res) => {
+// SLO de App A: limpia cookie y va directo a Keycloak
+// Keycloak notifica a App B via frontchannel_logout (iframe)
+app.get('/logout', (req, res) => {
+    const id_token = req.oidc?.idToken;
+    res.clearCookie('appSession', { path: '/' });
+    if (id_token) {
+        res.redirect(`http://keycloak:8080/realms/secure-integration/protocol/openid-connect/logout?id_token_hint=${encodeURIComponent(id_token)}&post_logout_redirect_uri=http%3A%2F%2Flocalhost%3A3000`);
+    } else {
+        res.redirect('/');
+    }
+});
+
+// Frontchannel logout: Keycloak llama esto via iframe cuando App B cierra sesión
+app.get('/frontchannel_logout', (req, res) => {
+    res.clearCookie('appSession', { path: '/' });
+    res.status(200).send('<html><body>Logged out</body></html>');
+});
+
+// post-logout: cuando App B redirige aquí luego del SLO
+app.get('/post-logout', (req, res) => {
+    res.clearCookie('appSession', { path: '/' });
+    res.redirect('/');
+});
+
+
+
+// ---- RUTAS PROTEGIDAS ----
+
+app.get('/', requiresAuth(), async (req, res) => {
     try {
         const result = await pool.query('SELECT * FROM empleados ORDER BY id ASC');
         const user = req.oidc.isAuthenticated() ? req.oidc.user : null;

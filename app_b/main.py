@@ -8,7 +8,13 @@ import psycopg2
 from psycopg2.extras import RealDictCursor
 
 app = FastAPI(title="Aplicación B - Gestor de Tareas")
-app.add_middleware(SessionMiddleware, secret_key="app-b-secret-key-session")
+# SameSite=None + Secure: necesario para que Chrome envíe la cookie en el iframe
+# de frontchannel_logout que abre Keycloak. Chrome acepta cookies Secure en localhost.
+app.add_middleware(SessionMiddleware, 
+    secret_key="app-b-secret-key-session",
+    same_site="none",
+    https_only=True
+)
 security = HTTPBearer()
 
 # Configuración OIDC con Keycloak
@@ -71,13 +77,25 @@ async def auth(request: Request):
 @app.get("/logout")
 async def logout(request: Request):
     id_token = request.session.pop('id_token', None)
-    request.session.pop('user', None)
-    
+    request.session.clear()
     if id_token:
-        # Redirigir al End Session Endpoint de Keycloak
-        logout_url = f"http://keycloak:8080/realms/secure-integration/protocol/openid-connect/logout?id_token_hint={id_token}&post_logout_redirect_uri=http://localhost:8000/"
+        # Logout directo a Keycloak con la URI exacta registrada para sistema-b
+        logout_url = f"http://keycloak:8080/realms/secure-integration/protocol/openid-connect/logout?id_token_hint={id_token}&post_logout_redirect_uri=http%3A%2F%2Flocalhost%3A8000"
         return RedirectResponse(url=logout_url)
-        
+    return RedirectResponse(url='/')
+
+@app.get("/frontchannel_logout")
+async def frontchannel_logout(request: Request):
+    # Keycloak llama este endpoint (via iframe) cuando App A cierra sesión
+    # El navegador incluye la cookie de sesión, la limpiamos y respondemos OK
+    request.session.clear()
+    return HTMLResponse(content="<html><body>Logged out</body></html>", status_code=200)
+
+@app.get("/post-logout")
+async def post_logout(request: Request):
+    # Keycloak redirige aquí cuando App A inicia el SLO (URI registrada para sistema-b no se usa)
+    # Solo limpiar sesión y redirigir al login
+    request.session.clear()
     return RedirectResponse(url='/')
 
 @app.get("/", response_class=HTMLResponse)
